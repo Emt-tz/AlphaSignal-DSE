@@ -12,7 +12,9 @@ import pandas as pd
 from src.ingestion.spreadsheet_loader import load_daily_data
 from src.features.technical_indicators import add_all_features
 from src.signals.signal_generator import SignalGenerator
+from src.models.predictor import DSEPredictor
 from src.portfolio.optimizer import PortfolioOptimizer
+from src.api.subscription import router as subscription_router
 from config.settings import DSE_SYMBOLS
 
 app = FastAPI(
@@ -29,6 +31,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(subscription_router)
+
 _cache: dict = {}
 
 
@@ -36,7 +40,8 @@ def get_data() -> pd.DataFrame:
     if "data" not in _cache or _cache.get("loaded_at", 0) < datetime.now().timestamp() - 3600:
         raw = load_daily_data()
         featured = add_all_features(raw)
-        gen = SignalGenerator()
+        predictor = DSEPredictor()
+        gen = SignalGenerator(predictor=predictor if predictor.is_ready else None)
         _cache["data"] = gen.generate_signals(featured)
         _cache["loaded_at"] = datetime.now().timestamp()
     return _cache["data"]

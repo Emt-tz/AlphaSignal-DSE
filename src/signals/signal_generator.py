@@ -4,17 +4,30 @@ from config.settings import SIGNAL_CONFIDENCE_THRESHOLD
 
 
 class SignalGenerator:
-    def __init__(self, model=None):
-        self.model = model
+    def __init__(self, predictor=None):
+        self.predictor = predictor
 
     def generate_signals(self, df: pd.DataFrame) -> pd.DataFrame:
         signals = df.reset_index(drop=True).copy()
+
+        if self.predictor and self.predictor.is_ready:
+            signals = self.predictor.predict(signals)
+
         signals["Signal"] = "HOLD"
         signals["Confidence"] = 0.5
         signals["Reasons"] = ""
 
         for idx, row in signals.iterrows():
             score, reasons = self._score_row(row)
+
+            ml_pred = row.get("ML_Prediction")
+            ml_conf = row.get("ML_Confidence")
+            if pd.notna(ml_pred) and pd.notna(ml_conf):
+                ml_direction = 1 if ml_pred == 1 else -1
+                ml_weight = 0.35 * ml_conf
+                score = score * 0.65 + ml_direction * ml_weight
+                reasons.append(f"ML predicts {'UP' if ml_pred == 1 else 'DOWN'} ({ml_conf:.0%})")
+
             signals.at[idx, "Confidence"] = abs(score)
 
             if score > SIGNAL_CONFIDENCE_THRESHOLD:
