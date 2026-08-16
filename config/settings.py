@@ -32,7 +32,7 @@ LOOKBACK_WINDOW = 20  # trading days for feature calculation
 SENTIMENT_THRESHOLD_BULLISH = 1.2  # B/O ratio above this = bullish
 SENTIMENT_THRESHOLD_BEARISH = 0.8  # B/O ratio below this = bearish
 
-SIGNAL_CONFIDENCE_THRESHOLD = 0.65  # minimum confidence to emit a signal
+SIGNAL_CONFIDENCE_THRESHOLD = 0.40  # minimum confidence to emit a signal
 
 DATABASE_URL = "sqlite:///alphasignal.db"
 REDIS_URL = "redis://localhost:6379/0"

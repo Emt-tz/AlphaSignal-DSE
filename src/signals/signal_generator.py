@@ -8,7 +8,7 @@ class SignalGenerator:
         self.model = model
 
     def generate_signals(self, df: pd.DataFrame) -> pd.DataFrame:
-        signals = df.copy()
+        signals = df.reset_index(drop=True).copy()
         signals["Signal"] = "HOLD"
         signals["Confidence"] = 0.5
         signals["Reasons"] = ""

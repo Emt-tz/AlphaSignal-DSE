@@ -5,8 +5,10 @@ import numpy as np
 def add_all_features(df: pd.DataFrame) -> pd.DataFrame:
     result = df.copy()
     result = result.sort_values(["Symbol", "Date"])
-    result = result.groupby("Symbol", group_keys=False).apply(_compute_features)
-    return result.reset_index(drop=True)
+    pieces = []
+    for symbol, group in result.groupby("Symbol"):
+        pieces.append(_compute_features(group))
+    return pd.concat(pieces, ignore_index=True)
 
 
 def _compute_features(g: pd.DataFrame) -> pd.DataFrame:
