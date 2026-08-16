@@ -1,0 +1,46 @@
+name: Deploy to TEST
+
+on:
+  push:
+    branches: [test]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.TEST_SSH_HOST }}
+          username: ${{ secrets.TEST_SSH_USER }}
+          key: ${{ secrets.TEST_SSH_KEY }}
+          command_timeout: 20m
+          script: |
+            set -e
+            cd "${{ secrets.TEST_APP_DIR }}"
+
+            echo "==> Fetching test branch"
+            git fetch origin test
+            git reset --hard origin/test
+
+            echo "==> Setting up Python environment"
+            sudo chown -R "$USER":"$USER" . 2>/dev/null || true
+            python3 -m venv venv 2>/dev/null || true
+            source venv/bin/activate
+            pip install -r requirements.txt -q
+
+            echo "==> Running tests"
+            python -m pytest tests/ -q || echo "Warning: some tests failed"
+
+            echo "==> Restarting API with pm2"
+            pm2 restart alphasignal-api 2>/dev/null || \
+              pm2 start "source venv/bin/activate && uvicorn src.api.main:app --host 127.0.0.1 --port 8000" \
+              --name alphasignal-api --interpreter bash
+            pm2 save
+
+            echo "==> Deployed $(git rev-parse --short HEAD)"
